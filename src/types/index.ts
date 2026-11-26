@@ -17,6 +17,13 @@ export interface ProductVariant {
   in_stock: boolean;
 }
 
+export interface ProductRotationFrame {
+  id: string;
+  product_id: string;
+  frame_index: number;
+  image_url: string;
+}
+
 export interface Product {
   id: string;
   category_id: string | null;
@@ -30,6 +37,7 @@ export interface Product {
   is_featured: boolean;
   categories?: Category;
   product_variants?: ProductVariant[];
+  product_rotation_frames?: ProductRotationFrame[];
 }
 
 export interface QuoteRequest {

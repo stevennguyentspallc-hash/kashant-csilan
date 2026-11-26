@@ -2,10 +2,11 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Weight, Ruler, Clock, Eye } from "lucide-react";
+import { Weight, Ruler, Clock, Eye, RotateCw } from "lucide-react";
 import type { Product, ProductVariant } from "@/types";
 import QuoteModal from "./QuoteModal";
 import Lightbox from "@/components/ui/Lightbox";
+import { MIN_ROTATION_FRAMES } from "@/components/products/RotationViewer";
 
 export default function ProductCard({ product }: { product: Product }) {
   const variants  = product.product_variants ?? [];
@@ -32,6 +33,7 @@ export default function ProductCard({ product }: { product: Product }) {
   }, [hovered, nextImg, images.length]);
 
   const currentImage = images[imgIdx]?.url ?? null;
+  const hasRotation  = (product.product_rotation_frames?.length ?? 0) >= MIN_ROTATION_FRAMES;
 
   return (
     <>
@@ -57,6 +59,11 @@ export default function ProductCard({ product }: { product: Product }) {
           {product.categories && (
             <span className="absolute top-3 left-3 bg-wood-900/85 text-charcoal-900 text-[10px] tracking-widest uppercase px-3 py-1 rounded-full">
               {(product.categories as { name: string }).name}
+            </span>
+          )}
+          {hasRotation && (
+            <span className="absolute top-3 right-3 flex items-center gap-1 bg-wood-900/85 text-gold-400 text-[10px] tracking-widest uppercase px-2.5 py-1 rounded-full">
+              <RotateCw size={10}/> 360°
             </span>
           )}
           {images.length > 1 && (

@@ -9,6 +9,7 @@ import ProductCard from "@/components/products/ProductCard";
 import PromotionsBanner from "@/components/home/PromotionsBanner";
 import GallerySection from "@/components/home/GallerySection";
 import VideoSection from "@/components/home/VideoSection";
+import Tilt from "@/components/ui/Tilt";
 
 interface Banner {
   id: string; title: string; subtitle: string | null;
@@ -29,13 +30,24 @@ export default function HomePage() {
   const [cats,      setCats]      = useState<Category[]>([]);
   const [activeCat, setActiveCat] = useState<string | null>(null);
   const [paused,    setPaused]    = useState(false);
+  const [parallax,  setParallax]  = useState({ x: 0, y: 0 });
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const heroRef   = useRef<HTMLElement>(null);
+
+  const onHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = heroRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setParallax({
+      x: (e.clientX - rect.left) / rect.width - 0.5,   // -0.5..0.5
+      y: (e.clientY - rect.top) / rect.height - 0.5,
+    });
+  };
 
   useEffect(() => {
     const sb = createClient();
     Promise.all([
       sb.from("banners").select("*").eq("is_active", true).order("sort_order"),
-      sb.from("products").select("*, categories(*), product_variants(*)").eq("is_active", true).order("sort_order"),
+      sb.from("products").select("*, categories(*), product_variants(*), product_rotation_frames(*)").eq("is_active", true).order("sort_order"),
       sb.from("categories").select("*").eq("is_active", true).is("parent_id", null).order("sort_order"),
     ]).then(([{ data: b }, { data: p }, { data: c }]) => {
       setBanners(b ?? []);
@@ -72,18 +84,29 @@ export default function HomePage() {
       })
     : products.filter(p => p.is_featured);
 
+  const spotlight = products.find(p => {
+    const variants = p.product_variants as { image_url?: string }[] | undefined;
+    return p.is_featured && variants?.some(v => v.image_url);
+  });
+  const spotlightImg = (spotlight?.product_variants as { image_url?: string }[] | undefined)?.find(v => v.image_url)?.image_url;
+
   return (
     <>
       {/* HERO */}
       <section
+        ref={heroRef}
         className="relative h-[55vh] min-h-[480px] overflow-hidden bg-wood-900"
         onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
+        onMouseLeave={() => { setPaused(false); setParallax({ x: 0, y: 0 }); }}
+        onMouseMove={onHeroMouseMove}
       >
         {banners.map((b, i) => (
           <div key={b.id} className={"absolute inset-0 transition-opacity duration-1000 " + (i === bIdx ? "opacity-100" : "opacity-0")}>
             {b.image_url && (
-              <Image src={b.image_url} alt={b.title} fill className="object-cover" priority={i === 0} sizes="100vw" quality={85} />
+              <div className="absolute -inset-4 transition-transform duration-300 ease-out"
+                style={{ transform: `translate(${parallax.x * -16}px, ${parallax.y * -12}px) scale(1.04)` }}>
+                <Image src={b.image_url} alt={b.title} fill className="object-cover" priority={i === 0} sizes="100vw" quality={85} />
+              </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-r from-wood-900/80 via-wood-900/40 to-transparent" />
           </div>
@@ -128,6 +151,28 @@ export default function HomePage() {
             </div>
           </>
         )}
+
+        {/* Floating spotlight — layered depth card, parallax opposite the background */}
+        {spotlight && spotlightImg && (
+          <div
+            className="hidden lg:block absolute right-16 bottom-10 w-64 z-10 transition-transform duration-300 ease-out"
+            style={{ transform: `translate(${parallax.x * 22}px, ${parallax.y * 16}px)` }}
+          >
+            <Tilt max={6} lift={4}>
+              <Link href={`/products/${spotlight.slug}`}
+                className="block bg-wood-50/95 backdrop-blur-sm border border-wood-300/30 rounded-2xl p-3 shadow-2xl shadow-black/40">
+                <div className="relative aspect-square rounded-xl overflow-hidden mb-3">
+                  <Image src={spotlightImg} alt={spotlight.name} fill className="object-cover" sizes="256px" quality={80} />
+                </div>
+                <p className="text-gold-400 text-[10px] tracking-widest uppercase mb-0.5">Featured piece</p>
+                <p className="font-serif text-sm font-bold text-charcoal-900 leading-snug">{spotlight.name}</p>
+                {spotlight.price_usd && (
+                  <p className="text-xs text-charcoal-800/70 mt-1">From ${spotlight.price_usd.toLocaleString()}</p>
+                )}
+              </Link>
+            </Tilt>
+          </div>
+        )}
       </section>
 
       {/* CATEGORY GRID */}
@@ -144,22 +189,24 @@ export default function HomePage() {
               const thumb = variants?.[0]?.image_url;
               const count = products.filter(p => (p.categories as Category | undefined)?.id === cat.id).length;
               return (
-                <Link key={cat.id} href={`/products?category=${cat.slug}`}
-                  className="group relative aspect-square rounded overflow-hidden border border-wood-800 bg-wood-50">
-                  {thumb ? (
-                    <Image src={thumb} alt={cat.name} fill sizes="220px"
-                      className="object-cover opacity-70 group-hover:opacity-95 transition-opacity duration-300" />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center text-charcoal-800 text-xs px-3 text-center">
-                      {cat.name}
+                <Tilt key={cat.id} max={7} lift={3} className="rounded">
+                  <Link href={`/products?category=${cat.slug}`}
+                    className="group relative block aspect-square rounded overflow-hidden border border-wood-800 bg-wood-50 shadow-lg shadow-black/0 hover:shadow-black/40 transition-shadow duration-300">
+                    {thumb ? (
+                      <Image src={thumb} alt={cat.name} fill sizes="220px"
+                        className="object-cover opacity-70 group-hover:opacity-95 transition-opacity duration-300" />
+                    ) : (
+                      <div className="absolute inset-0 flex items-center justify-center text-charcoal-800 text-xs px-3 text-center">
+                        {cat.name}
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-wood-900/95 via-wood-900/10 to-transparent" />
+                    <div className="absolute left-3 bottom-3 right-3">
+                      <h4 className="text-charcoal-900 text-sm font-semibold">{cat.name}</h4>
+                      <span className="text-charcoal-800 text-xs">{count} products</span>
                     </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-wood-900/95 via-wood-900/10 to-transparent" />
-                  <div className="absolute left-3 bottom-3 right-3">
-                    <h4 className="text-charcoal-900 text-sm font-semibold">{cat.name}</h4>
-                    <span className="text-charcoal-800 text-xs">{count} products</span>
-                  </div>
-                </Link>
+                  </Link>
+                </Tilt>
               );
             })}
           </div>

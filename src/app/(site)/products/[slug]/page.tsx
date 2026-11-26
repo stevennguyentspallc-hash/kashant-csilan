@@ -7,6 +7,7 @@ import { getProductBySlug } from "@/lib/supabase/queries";
 import type { Product, ProductVariant } from "@/types";
 import QuoteModal from "@/components/products/QuoteModal";
 import Lightbox from "@/components/ui/Lightbox";
+import RotationViewer, { MIN_ROTATION_FRAMES } from "@/components/products/RotationViewer";
 
 export default function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const [product,   setProduct]   = useState<Product | null>(null);
@@ -43,6 +44,8 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
   }, [next, paused, images.length]);
 
   const currentImage = images[imgIdx]?.url ?? null;
+  const rotationFrames = product?.product_rotation_frames ?? [];
+  const hasRotation = rotationFrames.length >= MIN_ROTATION_FRAMES;
 
   if (loading) return (
     <div className="min-h-screen bg-cream-50 flex items-center justify-center pt-24">
@@ -72,6 +75,13 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
               onMouseLeave={() => setPaused(false)}>
 
               {/* Main image */}
+              {hasRotation ? (
+                <RotationViewer
+                  frames={rotationFrames}
+                  alt={product.name}
+                  className="aspect-square bg-wood-50 border border-wood-800 rounded-3xl overflow-hidden"
+                />
+              ) : (
               <div className="relative aspect-square bg-wood-50 border border-wood-800 rounded-3xl overflow-hidden cursor-zoom-in"
                 onClick={() => images.length > 0 && setLightbox(true)}>
                 {currentImage ? (
@@ -112,9 +122,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ slug: 
                   </div>
                 )}
               </div>
+              )}
 
               {/* Thumbnails */}
-              {images.length > 1 && (
+              {!hasRotation && images.length > 1 && (
                 <div className="flex gap-3 overflow-x-auto pb-1">
                   {images.map((img, i) => (
                     <button key={i} onClick={() => { setImgIdx(i); setSelVar(variants[i] ?? null); }}

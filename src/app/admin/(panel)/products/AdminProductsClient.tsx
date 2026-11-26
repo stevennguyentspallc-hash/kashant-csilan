@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Search, Pencil } from "lucide-react";
+import { Search, Pencil, RotateCw } from "lucide-react";
 import DeleteProductButton from "@/components/admin/DeleteProductButton";
 
 interface Category { id: string; name: string; parent_id: string | null; }
@@ -95,6 +95,10 @@ export default function AdminProductsClient({ products, categories }: Props) {
                 </div>
               </div>
               <div className="flex gap-1 shrink-0">
+                <Link href={`/admin/products/rotation?id=${p.id}`} title="360° rotation set"
+                  className="p-2 hover:bg-wood-100 rounded-lg text-charcoal-800/60 hover:text-gold-400 transition-colors">
+                  <RotateCw size={14}/>
+                </Link>
                 <Link href={`/admin/products/edit?id=${p.id}`}
                   className="p-2 hover:bg-wood-100 rounded-lg text-charcoal-800/60 hover:text-white transition-colors">
                   <Pencil size={14}/>
@@ -134,6 +138,10 @@ export default function AdminProductsClient({ products, categories }: Props) {
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-2 justify-end">
+                    <Link href={`/admin/products/rotation?id=${p.id}`} title="360° rotation set"
+                      className="p-2 hover:bg-wood-100 rounded-lg text-charcoal-800/60 hover:text-gold-400 transition-colors">
+                      <RotateCw size={14}/>
+                    </Link>
                     <Link href={`/admin/products/edit?id=${p.id}`}
                       className="p-2 hover:bg-wood-100 rounded-lg text-charcoal-800/60 hover:text-white transition-colors">
                       <Pencil size={14}/>

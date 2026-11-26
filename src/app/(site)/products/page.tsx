@@ -29,7 +29,7 @@ function ProductsContent() {
     const sb = createClient();
     Promise.all([
       sb.from("categories").select("*").eq("is_active", true).order("sort_order"),
-      sb.from("products").select("*, categories(*), product_variants(*)").eq("is_active", true).order("sort_order"),
+      sb.from("products").select("*, categories(*), product_variants(*), product_rotation_frames(*)").eq("is_active", true).order("sort_order"),
     ]).then(([{ data: cats }, { data: prods }]) => {
       const c = (cats ?? []) as Category[];
       setAllCats(c);

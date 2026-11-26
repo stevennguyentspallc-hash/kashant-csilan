@@ -16,7 +16,7 @@ export async function getFeaturedProducts(): Promise<Product[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("*, categories(*), product_variants(*)")
+    .select("*, categories(*), product_variants(*), product_rotation_frames(*)")
     .eq("is_featured", true)
     .eq("is_active", true)
     .order("sort_order");
@@ -28,7 +28,7 @@ export async function getProducts(categorySlug?: string): Promise<Product[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("*, categories(*), product_variants(*)")
+    .select("*, categories(*), product_variants(*), product_rotation_frames(*)")
     .eq("is_active", true)
     .order("sort_order");
   if (error) throw error;
@@ -43,12 +43,24 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("*, categories(*), product_variants(*)")
+    .select("*, categories(*), product_variants(*), product_rotation_frames(*)")
     .eq("slug", slug)
     .eq("is_active", true)
+    .order("frame_index", { foreignTable: "product_rotation_frames" })
     .single();
   if (error) return null;
   return data;
+}
+
+export async function getProductRotationFrames(productId: string) {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("product_rotation_frames")
+    .select("*")
+    .eq("product_id", productId)
+    .order("frame_index");
+  if (error) throw error;
+  return data ?? [];
 }
 
 export async function submitQuoteRequest(
